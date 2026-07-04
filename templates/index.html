@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HealthInfo — General Health Information</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.5/purify.min.js"></script>
+<style>
+  :root {
+    --teal: #0f766e;
+    --teal-dark: #115e59;
+    --teal-light: #ccfbf1;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --bg: #f8fafc;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+
+  /* ---------- Nav ---------- */
+  nav {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 6vw; background: rgba(255,255,255,.92);
+    backdrop-filter: blur(8px); border-bottom: 1px solid #e2e8f0;
+  }
+  .logo { font-weight: 700; font-size: 1.2rem; color: var(--teal); display: flex; align-items: center; gap: 8px; }
+  nav ul { display: flex; gap: 26px; list-style: none; }
+  nav a { text-decoration: none; color: var(--ink); font-size: .92rem; font-weight: 500; }
+  nav a:hover { color: var(--teal); }
+  .nav-cta {
+    background: var(--teal); color: #fff !important; padding: 8px 18px;
+    border-radius: 999px; font-weight: 600;
+  }
+  .nav-cta:hover { background: var(--teal-dark); }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    text-align: center; padding: 80px 6vw 60px;
+    background: linear-gradient(180deg, var(--teal-light) 0%, var(--bg) 100%);
+  }
+  .hero h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); line-height: 1.2; }
+  .hero h1 span { color: var(--teal); }
+  .hero p { max-width: 560px; margin: 16px auto 28px; color: var(--muted); font-size: 1.05rem; }
+  .btn {
+    display: inline-block; background: var(--teal); color: #fff; text-decoration: none;
+    padding: 13px 32px; border-radius: 999px; font-weight: 600; font-size: 1rem;
+    transition: background .15s;
+  }
+  .btn:hover { background: var(--teal-dark); }
+
+  /* ---------- Topics ---------- */
+  .topics { padding: 50px 6vw; text-align: center; }
+  .topics h2, .about h2, .chat-section > h2 { font-size: 1.6rem; margin-bottom: 8px; }
+  .topics .sub, .chat-section .sub { color: var(--muted); margin-bottom: 28px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; max-width: 980px; margin: 0 auto; }
+  .card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
+    padding: 22px 18px; cursor: pointer; text-align: left;
+    transition: box-shadow .15s, transform .15s;
+  }
+  .card:hover { box-shadow: 0 8px 20px rgba(15,118,110,.12); transform: translateY(-2px); }
+  .card .emoji { font-size: 1.6rem; }
+  .card h3 { font-size: 1rem; margin: 10px 0 4px; }
+  .card p { font-size: .82rem; color: var(--muted); }
+
+  /* ---------- Chat ---------- */
+  .chat-section { padding: 50px 6vw 70px; text-align: center; }
+  .chat-app {
+    width: 100%; max-width: 780px; height: 620px; margin: 0 auto;
+    display: flex; flex-direction: column; background: #fff;
+    border: 1px solid #e2e8f0; border-radius: 20px; overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0,0,0,.08); text-align: left;
+  }
+  .chat-header { background: var(--teal); color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 10px; }
+  .chat-header .dot { width: 10px; height: 10px; border-radius: 50%; background: #4ade80; }
+  .chat-header h3 { font-size: 1rem; }
+  .chat-header p { font-size: .75rem; opacity: .85; }
+  .disclaimer {
+    background: #fef9c3; color: #713f12; font-size: .76rem;
+    padding: 8px 20px; border-bottom: 1px solid #fde68a;
+  }
+  .chat { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; background: #fbfdfd; }
+  .msg { max-width: 85%; padding: 11px 15px; border-radius: 14px; line-height: 1.5; font-size: .92rem; word-wrap: break-word; }
+  .user { align-self: flex-end; background: var(--teal); color: #fff; border-bottom-right-radius: 4px; white-space: pre-wrap; }
+  .bot { align-self: flex-start; background: #fff; border: 1px solid #e2e8f0; color: var(--ink); border-bottom-left-radius: 4px; }
+  .bot.error { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+  /* Markdown styling inside bot messages */
+  .bot h1, .bot h2, .bot h3, .bot h4 { font-size: .95rem; color: var(--teal-dark); margin: 12px 0 6px; }
+  .bot h3:first-child, .bot p:first-child { margin-top: 0; }
+  .bot p { margin: 6px 0; }
+  .bot ul, .bot ol { margin: 6px 0 6px 20px; }
+  .bot li { margin: 3px 0; }
+  .bot strong { color: var(--teal-dark); }
+  .bot hr { border: none; border-top: 1px solid #e2e8f0; margin: 10px 0; }
+  .bot blockquote { border-left: 3px solid var(--teal); padding-left: 10px; color: var(--muted); margin: 6px 0; }
+  .bot code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: .85em; }
+  .emergency {
+    align-self: stretch; background: #fee2e2; border: 1px solid #fca5a5;
+    color: #991b1b; border-radius: 10px; padding: 10px 14px; font-size: .88rem;
+  }
+  .typing { align-self: flex-start; color: var(--muted); font-size: .85rem; padding: 4px 14px; }
+  .typing span { animation: blink 1.2s infinite; }
+  .typing span:nth-child(2) { animation-delay: .2s; }
+  .typing span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%,60%,100% { opacity: .25; } 30% { opacity: 1; } }
+  .chat-form { display: flex; gap: 10px; padding: 14px 16px; border-top: 1px solid #e2e8f0; background: #fff; }
+  .chat-form input {
+    flex: 1; padding: 11px 14px; border: 1px solid #cbd5e1;
+    border-radius: 10px; font-size: .95rem; outline: none;
+  }
+  .chat-form input:focus { border-color: var(--teal); }
+  .chat-form button {
+    background: var(--teal); color: #fff; border: none; border-radius: 10px;
+    padding: 0 22px; font-size: .95rem; font-weight: 600; cursor: pointer;
+  }
+  .chat-form button:hover { background: var(--teal-dark); }
+  .chat-form button:disabled { background: #94a3b8; cursor: not-allowed; }
+
+  /* ---------- About & footer ---------- */
+  .about { padding: 50px 6vw; background: #fff; border-top: 1px solid #e2e8f0; text-align: center; }
+  .about p { max-width: 640px; margin: 10px auto; color: var(--muted); font-size: .95rem; line-height: 1.6; }
+  footer { padding: 24px 6vw; text-align: center; font-size: .8rem; color: var(--muted); }
+
+  @media (max-width: 640px) {
+    nav ul { display: none; }
+    .chat-app { height: 75vh; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">🩺 HealthInfo</div>
+  <ul>
+    <li><a href="#home">Home</a></li>
+    <li><a href="#topics">Topics</a></li>
+    <li><a href="#about">About</a></li>
+  </ul>
+  <a class="nav-cta" href="#chat">Ask the Assistant</a>
+</nav>
+
+<section class="hero" id="home">
+  <h1>Reliable <span>general health information</span>,<br>whenever you need it</h1>
+  <p>Ask our AI assistant about wellness, nutrition, common conditions, and healthy habits. It gives general information only — it never diagnoses and always points you to professional care when it matters.</p>
+  <a class="btn" href="#chat">💬 Start chatting</a>
+</section>
+
+<section class="topics" id="topics">
+  <h2>Popular topics</h2>
+  <p class="sub">Click a topic to ask the assistant</p>
+  <div class="cards">
+    <div class="card" data-q="What are common causes of headaches and how can I prevent them?">
+      <div class="emoji">🤕</div><h3>Headaches</h3><p>Common causes and prevention tips</p>
+    </div>
+    <div class="card" data-q="What does a balanced, healthy diet look like?">
+      <div class="emoji">🥗</div><h3>Nutrition</h3><p>Balanced diets and healthy eating</p>
+    </div>
+    <div class="card" data-q="How much sleep do adults need and how can I improve my sleep quality?">
+      <div class="emoji">😴</div><h3>Sleep</h3><p>Sleep needs and better sleep habits</p>
+    </div>
+    <div class="card" data-q="How much exercise is recommended per week and what are the benefits?">
+      <div class="emoji">🏃</div><h3>Exercise</h3><p>Activity guidelines and benefits</p>
+    </div>
+    <div class="card" data-q="What are general ways to manage everyday stress?">
+      <div class="emoji">🧘</div><h3>Stress</h3><p>Everyday stress management</p>
+    </div>
+    <div class="card" data-q="How can I strengthen my immune system through lifestyle habits?">
+      <div class="emoji">🛡️</div><h3>Immunity</h3><p>Lifestyle habits that support immunity</p>
+    </div>
+  </div>
+</section>
+
+<section class="chat-section" id="chat">
+  <h2>Ask the HealthInfo Assistant</h2>
+  <p class="sub">General information only — always consult a professional for personal medical advice</p>
+  <div class="chat-app">
+    <div class="chat-header">
+      <div class="dot"></div>
+      <div>
+        <h3>HealthInfo Assistant</h3>
+        <p>Online · general health information</p>
+      </div>
+    </div>
+    <div class="disclaimer">⚠️ This chatbot cannot diagnose conditions or replace a doctor. In an emergency, call your local emergency number immediately.</div>
+    <div class="chat" id="chatBox">
+      <div class="msg bot"><p>Hello! 👋 I can answer <strong>general questions</strong> about health, wellness, nutrition, and how the body works. I can't diagnose conditions or give personal medical advice — for that, please see a healthcare professional. How can I help?</p></div>
+    </div>
+    <form class="chat-form" id="form">
+      <input id="input" type="text" placeholder="Ask a general health question..." autocomplete="off">
+      <button id="send" type="submit">Send</button>
+    </form>
+  </div>
+</section>
+
+<section class="about" id="about">
+  <h2>About HealthInfo</h2>
+  <p>HealthInfo Assistant is an educational tool that provides general health information powered by AI. It is designed with safety in mind: it will not diagnose conditions, prescribe treatments, or replace consultation with qualified healthcare professionals.</p>
+  <p>If you describe symptoms that may be serious, the assistant will immediately advise you to seek emergency care.</p>
+</section>
+
+<footer>
+  © 2026 HealthInfo · For educational purposes only · Not medical advice
+</footer>
+
+<script>
+const chatBox = document.getElementById("chatBox");
+const form = document.getElementById("form");
+const input = document.getElementById("input");
+const sendBtn = document.getElementById("send");
+
+const messages = []; // {role, content} — system prompt lives on the server
+let busy = false;
+
+marked.setOptions({ breaks: true });
+
+function renderMarkdown(el, text) {
+  el.innerHTML = DOMPurify.sanitize(marked.parse(text));
+}
+
+function addMsg(text, cls, markdown = false) {
+  const div = document.createElement("div");
+  div.className = "msg " + cls;
+  if (markdown) renderMarkdown(div, text);
+  else div.textContent = text;
+  chatBox.appendChild(div);
+  chatBox.scrollTop = chatBox.scrollHeight;
+  return div;
+}
+
+function addEmergencyBanner() {
+  const div = document.createElement("div");
+  div.className = "emergency";
+  div.textContent = "🚨 Your message mentions symptoms that may be a medical emergency. Please call your local emergency number (e.g., 911 in the US, 112 in Jordan/Europe) or go to the nearest emergency room immediately.";
+  chatBox.appendChild(div);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+async function send(text) {
+  if (busy || !text) return;
+  busy = true;
+  sendBtn.disabled = true;
+
+  addMsg(text, "user");
+  messages.push({ role: "user", content: text });
+
+  const typing = document.createElement("div");
+  typing.className = "typing";
+  typing.innerHTML = "Assistant is typing <span>●</span><span>●</span><span>●</span>";
+  chatBox.appendChild(typing);
+  chatBox.scrollTop = chatBox.scrollHeight;
+
+  let botDiv = null;
+  let full = "";
+
+  try {
+    const res = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages })
+    });
+    if (!res.ok) throw new Error("Server error " + res.status);
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const evt = JSON.parse(line);
+        if (evt.emergency) { addEmergencyBanner(); }
+        if (evt.error) throw new Error(evt.error);
+        if (evt.delta) {
+          if (!botDiv) { typing.remove(); botDiv = addMsg("", "bot"); }
+          full += evt.delta;
+          renderMarkdown(botDiv, full);
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }
+      }
+    }
+
+    if (full) {
+      messages.push({ role: "assistant", content: full });
+    } else if (!botDiv) {
+      typing.remove();
+      addMsg("Sorry, I didn't get a response. Please try again.", "bot error");
+    }
+  } catch (err) {
+    typing.remove();
+    addMsg("⚠️ " + err.message, "bot error");
+  } finally {
+    busy = false;
+    sendBtn.disabled = false;
+    input.focus();
+  }
+}
+
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  input.value = "";
+  send(text);
+});
+
+// Topic cards prefill and send a question
+document.querySelectorAll(".card").forEach(card => {
+  card.addEventListener("click", () => {
+    document.getElementById("chat").scrollIntoView({ behavior: "smooth" });
+    setTimeout(() => send(card.dataset.q), 400);
+  });
+});
+</script>
+</body>
+</html>
