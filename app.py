@@ -49,10 +49,11 @@ def retrieve_context(question: str, limit: int = 3) -> str:
     try:
         collection = weaviate_client.collections.get("HealthArticle")
         res = collection.query.near_text(query=question, limit=limit)
-        chunks = [
-            f"[{o.properties['title']}] {o.properties['content']}"
-            for o in res.objects
-        ]
+        chunks = []
+        for o in res.objects:
+            pmid = o.properties.get("pmid")
+            src = f" (PubMed PMID: {pmid})" if pmid else ""
+            chunks.append(f"[{o.properties['title']}{src}] {o.properties['content']}")
         return "\n\n".join(chunks)
     except Exception as e:  # noqa: BLE001
         print(f"Weaviate query failed: {e}")
